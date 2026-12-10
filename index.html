@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IEEE-ICCA'26 – Find my presentation</title>
-<meta name="claude:search" content="A lookup page for IEEE-ICCA'26 conference authors. Type an EDAS paper ID, an author name or words from a title to see the day, time, room, session, chairs and the full running order of the session. Navy and gold conference styling, like a printed programme's session card.">
+<meta name="claude:search" content="A lookup page for IEEE-ICCA'26 conference authors. Type an EDAS paper ID, an author name or words from a title to see the day, time, room, session, the session chairs and room coordinators with their email addresses, and the full running order of the session. Navy and gold conference styling, like a printed programme's session card.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +71,8 @@ main{padding:26px 0 40px}
 .auth{margin:0 0 16px}
 dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:8px 14px;margin:0;padding-top:16px;border-top:1px solid var(--line)}
 dt{color:var(--mute);font-size:14px;padding-top:2px}dd{margin:0}
+.pp{margin-bottom:8px}.pp:last-child{margin-bottom:0}
+.em{color:var(--navy);font-size:14px;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mute);margin-left:6px;border:1px solid var(--line)}
 @media(max-width:600px){.when{grid-template-columns:1fr}.room{flex-direction:row;gap:12px;justify-content:flex-start;padding:12px 22px}.room b{font-size:40px}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}}
 </style>
@@ -100,7 +102,9 @@ function card(p){
   const s=D.s[p.s];
   const others=D.p.filter(x=>x.s===p.s).sort((a,b)=>a.tm.localeCompare(b.tm));
   const lt=p.lt&&!/\(UTC\+2\)/.test(p.lt)?`<div class="lt">Your local time: ${esc(p.lt)}</div>`:'';
-  const chairs=(s.ch||[]).map(c=>`${esc(c.n)} <span class="tag">${esc(c.r.toLowerCase())}, ${esc(c.m)}</span>`).join('<br>');
+  const mail=e=>e?`<br><a class="em" href="mailto:${esc(e)}">${esc(e)}</a>`:'';
+  const chairs=(s.ch||[]).map(c=>`<div class="pp">${esc(c.n)} <span class="tag">${esc(c.r.toLowerCase())}, ${esc(c.m)}</span>${mail(c.e)}</div>`).join('');
+  const coords=(s.co||[]).map(c=>`<div class="pp">${esc(c.n)}${mail(c.e)}</div>`).join('');
   const [track,topic]=s.t.split(/:\s(.+)/);
   out.innerHTML=`<article class="card">
    <div class="when"><div class="room"><small>Room</small><b>${esc(s.room)}</b></div>
@@ -109,7 +113,7 @@ function card(p){
     <dl><dt>Session</dt><dd>Session ${s.n} · ${esc(track)}${topic?`<br><span style="color:var(--mute)">${esc(topic)}</span>`:''}</dd>
     <dt>Session time</dt><dd>${esc(s.time)} (Cairo), Room ${esc(s.room)}, The British University in Egypt</dd>
     <dt>Session chairs</dt><dd>${chairs||'—'}</dd>
-    <dt>Room coordinator</dt><dd>${esc(s.co||'—')}</dd></dl>
+    <dt>Room coordinator${(s.co||[]).length>1?'s':''}</dt><dd>${coords||'—'}</dd></dl>
     <section class="order"><h3>Running order of Session ${s.n}</h3><ol>${others.map(x=>`<li class="${x.id===p.id?'me':''}"><span class="h">${esc(x.tm)}</span><span>${esc(x.t)}<br><span class="a">${esc(x.id)} · ${esc(x.a)}</span></span></li>`).join('')}</ol></section>
    </div></article>`;
   try{history.replaceState(null,'','#p'+p.id)}catch(e){}
