@@ -131,7 +131,7 @@ function find(v){
     const r=a.p.map(id=>D.p.find(x=>x.id===id)).filter(Boolean).sort((x,y)=>(D.s[x.s].d+x.tm).localeCompare(D.s[y.s].d+y.tm));
     const dayOrder=p=>['Monday','Tuesday','Wednesday','Thursday'].findIndex(d=>D.s[p.s].d.startsWith(d));
     r.sort((x,y)=>dayOrder(x)-dayOrder(y)||x.tm.localeCompare(y.tm));
-    list(r,v,`<b>${esc(a.n)}</b> (EDAS ID ${esc(digits)}) has ${r.length} paper${r.length>1?'s':''} in the program. Choose one to see its session details:`);
+    list(r,v,`${a.n?`<b>${esc(a.n)}</b> (EDAS ID ${esc(digits)})`:`EDAS ID <b>${esc(digits)}</b>`} has ${r.length} paper${r.length>1?'s':''} in the program. Choose one to see its session details:`);
     try{history.replaceState(null,'','#e'+digits)}catch(e){}
     return;
   }
