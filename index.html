@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IEEE-ICCA'26 – Find my presentation</title>
-<meta name="claude:search" content="A lookup page for IEEE-ICCA'26 conference authors. Type an EDAS paper ID, an author name or words from a title to see the day, time, room, session, the session chairs and room coordinators with their email addresses, and the full running order of the session. Navy and gold conference styling, like a printed programme's session card.">
+<meta name="claude:search" content="A lookup page for IEEE-ICCA'26 conference authors. Type an EDAS paper ID, an author's EDAS ID, an author name or words from a title to see the day, time, room, session, the session chairs and room coordinators with their email addresses, and the full running order of the session. Navy and gold conference styling, like a printed programme's session card.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -39,9 +39,9 @@ form button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="wrap">
   <p class="k">8th IEEE International Conference on Computer and Applications · BUE, Cairo · 21–24 December 2026</p>
   <h1>Find your presentation</h1>
-  <p class="sub">Enter your EDAS paper ID to see the day, time, room and session of your talk.</p>
+  <p class="sub">Enter your EDAS paper ID, or your EDAS ID to see all your papers, with the day, time, room and session of each talk.</p>
   <form id="f" autocomplete="off">
-   <input id="q" type="search" inputmode="search" placeholder="Paper ID, e.g. 1571356238 — or an author name or title words" aria-label="Paper ID, author name or title words">
+   <input id="q" type="search" inputmode="search" placeholder="Paper ID (1571…), your EDAS ID, or a name or title words" aria-label="Paper ID, EDAS ID, author name or title words">
    <button type="submit">Find</button>
   </form>
   <p class="hint">All times are Cairo time (UTC+2). Each talk is 15 minutes, including questions.</p>
@@ -118,13 +118,23 @@ function card(p){
    </div></article>`;
   try{history.replaceState(null,'','#p'+p.id)}catch(e){}
 }
-function list(r,term){
-  out.innerHTML=`<p class="msg">${r.length} papers match “${esc(term)}”${r.length>40?' (first 40 shown)':''}. Choose yours:</p><ul class="list">${r.slice(0,40).map(p=>{const s=D.s[p.s];return `<li><button data-id="${esc(p.id)}"><div class="t">${esc(p.t)}</div><div class="m">${esc(p.id)} · ${esc(s.d.replace(' 2026',''))}, ${esc(p.tm)} · Room ${esc(s.room)}</div></button></li>`}).join('')}</ul>`;
+function list(r,term,head){
+  out.innerHTML=`<p class="msg">${head||`${r.length} papers match “${esc(term)}”${r.length>40?' (first 40 shown)':''}. Choose yours:`}</p><ul class="list">${r.slice(0,40).map(p=>{const s=D.s[p.s];return `<li><button data-id="${esc(p.id)}"><div class="t">${esc(p.t)}</div><div class="m">${esc(p.id)} · ${esc(s.d.replace(' 2026',''))}, ${esc(p.tm)} · Room ${esc(s.room)}</div></button></li>`}).join('')}</ul>`;
 }
 function find(v){
   v=v.trim(); if(!D) return;
-  if(!v){out.innerHTML='<p class="msg">Enter your paper ID above.</p>';return}
+  if(!v){out.innerHTML='<p class="msg">Enter your paper ID or EDAS ID above.</p>';return}
   const digits=v.replace(/\D/g,'');
+  if(digits&&/^[\d\s#()-]+$/.test(v)&&!digits.startsWith('1571')&&digits.length<=8){
+    const a=(D.e||{})[digits];
+    if(!a){out.innerHTML=`<p class="msg">No paper in the program is linked to EDAS ID ${esc(digits)}. Recently added authors may not be linked yet: try your paper ID (it starts with 1571) or your surname, or contact icca.contact@gmail.com.</p>`;return}
+    const r=a.p.map(id=>D.p.find(x=>x.id===id)).filter(Boolean).sort((x,y)=>(D.s[x.s].d+x.tm).localeCompare(D.s[y.s].d+y.tm));
+    const dayOrder=p=>['Monday','Tuesday','Wednesday','Thursday'].findIndex(d=>D.s[p.s].d.startsWith(d));
+    r.sort((x,y)=>dayOrder(x)-dayOrder(y)||x.tm.localeCompare(y.tm));
+    list(r,v,`<b>${esc(a.n)}</b> (EDAS ID ${esc(digits)}) has ${r.length} paper${r.length>1?'s':''} in the program. Choose one to see its session details:`);
+    try{history.replaceState(null,'','#e'+digits)}catch(e){}
+    return;
+  }
   if(digits.length>=6&&/^[\d\s#()-]+$/.test(v)){
     const p=D.p.find(x=>x.id===digits);
     if(p) return card(p);
@@ -142,8 +152,8 @@ function find(v){
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();find(q.value)});
 out.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){card(D.p.find(x=>x.id===b.dataset.id));window.scrollTo({top:0})}});
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;
-  document.getElementById('load').textContent=`${d.p.length} papers in ${Object.keys(d.s).length} sessions. Enter your paper ID above.`;
-  const h=location.hash.match(/^#p(\d{10})$/); if(h){q.value=h[1];find(h[1])}
+  document.getElementById('load').textContent=`${d.p.length} papers in ${Object.keys(d.s).length} sessions. Enter your paper ID or EDAS ID above.`;
+  const h=location.hash.match(/^#[pe](\d{3,10})$/); if(h){q.value=h[1];find(h[1])}
 }).catch(()=>{out.innerHTML='<p class="msg">The programme could not be loaded. Please refresh the page.</p>'});
 }
 </script>
