@@ -39,7 +39,7 @@ form button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="wrap">
   <p class="k">8th IEEE International Conference on Computer and Applications · BUE, Cairo · 21–24 December 2026</p>
   <h1>Find your presentation</h1>
-  <p class="sub">Enter your EDAS paper ID, or your EDAS ID to see all your papers, with the day, time, room and session of each talk.</p>
+  <p class="sub">Enter your EDAS paper ID, or your EDAS ID to see all your papers and the sessions you chair, with the day, time and room of each.</p>
   <p class="sub" id="upd"><b>Program updated: 13 December 2026</b></p>
   <form id="f" autocomplete="off">
    <input id="q" type="search" inputmode="search" placeholder="Paper ID (1571…), your EDAS ID, or a name or title words" aria-label="Paper ID, EDAS ID, author name or title words">
@@ -119,6 +119,25 @@ function card(p){
    </div></article>`;
   try{history.replaceState(null,'','#p'+p.id)}catch(e){}
 }
+function scard(n,me){
+  const s=D.s[n]; if(!s) return;
+  const others=D.p.filter(x=>x.s===String(n)).sort((a,b)=>a.tm.localeCompare(b.tm));
+  const mail=e=>e?`<br><a class="em" href="mailto:${esc(e)}">${esc(e)}</a>`:'';
+  const chairs=(s.ch||[]).map(c=>`<div class="pp">${c.id===me?'<b>':''}${esc(c.n)}${c.id===me?' (you)</b>':''} <span class="tag">${esc(c.r.toLowerCase())}, ${esc(c.m)}</span>${mail(c.e)}</div>`).join('');
+  const coords=(s.co||[]).map(c=>`<div class="pp">${esc(c.n)}${mail(c.e)}</div>`).join('');
+  const mine=(s.ch||[]).find(c=>c.id===me);
+  const [track,topic]=s.t.split(/:\s(.+)/);
+  out.innerHTML=`<article class="card">
+   <div class="when"><div class="room"><small>Room</small><b>${esc(s.room)}</b></div>
+    <div class="slot"><div class="day">${esc(s.d)}</div><div class="tm">${esc(s.time)} <span style="font-size:.45em;color:var(--mute);font-weight:500">Cairo time</span></div></div></div>
+   <div class="body"><div class="pid">Session ${s.n}${mine?` · You are ${mine.r==='Chair'?'the chair':'a co-chair'} (${esc(mine.m)})`:''}</div><h2>${esc(track)}</h2>${topic?`<p class="auth">${esc(topic)}</p>`:''}
+    <dl><dt>Session time</dt><dd>${esc(s.time)} (Cairo, UTC+2), Room ${esc(s.room)}, The British University in Egypt</dd>
+    <dt>Session chairs</dt><dd>${chairs||'—'}</dd>
+    <dt>Room coordinator${(s.co||[]).length>1?'s':''}</dt><dd>${coords||'—'}</dd></dl>
+    <section class="order"><h3>Running order of Session ${s.n} (${others.length} papers)</h3><ol>${others.map(x=>`<li><span class="h">${esc(x.tm)}</span><span>${esc(x.t)}<br><span class="a">${esc(x.id)} · ${esc(x.a)}${x.lt&&!/\(UTC\+2\)/.test(x.lt)?` · presenter's time ${esc(x.lt)}`:''}</span></span></li>`).join('')}</ol></section>
+   </div></article>`;
+  try{history.replaceState(null,'','#s'+s.n+(me?'-'+me:''))}catch(e){}
+}
 function list(r,term,head){
   out.innerHTML=`<p class="msg">${head||`${r.length} papers match “${esc(term)}”${r.length>40?' (first 40 shown)':''}. Choose yours:`}</p><ul class="list">${r.slice(0,40).map(p=>{const s=D.s[p.s];return `<li><button data-id="${esc(p.id)}"><div class="t">${esc(p.t)}</div><div class="m">${esc(p.id)} · ${esc(s.d.replace(' 2026',''))}, ${esc(p.tm)} · Room ${esc(s.room)}</div></button></li>`}).join('')}</ul>`;
 }
@@ -128,11 +147,21 @@ function find(v){
   const digits=v.replace(/\D/g,'');
   if(digits&&/^[\d\s#()-]+$/.test(v)&&!digits.startsWith('1571')&&digits.length<=8){
     const a=(D.e||{})[digits];
-    if(!a){out.innerHTML=`<p class="msg">No paper in the program is linked to EDAS ID ${esc(digits)}. Recently added authors may not be linked yet: try your paper ID (it starts with 1571) or your surname, or contact icca.contact@gmail.com.</p>`;return}
+    const dOrd=d=>['Monday','Tuesday','Wednesday','Thursday'].findIndex(x=>d.startsWith(x));
+    const cs=Object.values(D.s).filter(s=>(s.ch||[]).some(c=>c.id===digits)).sort((x,y)=>dOrd(x.d)-dOrd(y.d)||x.time.localeCompare(y.time));
+    if(!a&&!cs.length){out.innerHTML=`<p class="msg">No paper or chaired session in the program is linked to EDAS ID ${esc(digits)}. Recently added authors may not be linked yet: try your paper ID (it starts with 1571) or your surname, or contact icca.contact@gmail.com.</p>`;return}
+    const cname=cs.length?cs[0].ch.find(c=>c.id===digits).n:'';
+    const who=`<b>${esc(cname||(a&&a.n)||'')}</b> (EDAS ID ${esc(digits)})`;
+    let html='';
+    if(cs.length){
+      html+=`<p class="msg">${who} chairs ${cs.length} session${cs.length>1?'s':''}. Choose one to see its details and running order:</p><ul class="list">${cs.map(s=>{const c=s.ch.find(c=>c.id===digits);return `<li><button data-s="${s.n}" data-me="${esc(digits)}"><div class="t">Session ${s.n} · ${esc(s.t.split(/:\s/)[0])} — ${esc(c.r)} (${esc(c.m)})</div><div class="m">${esc(s.d.replace(' 2026',''))}, ${esc(s.time)} (Cairo) · Room ${esc(s.room)}</div></button></li>`}).join('')}</ul>`;
+    }
+    if(!a){out.innerHTML=html;try{history.replaceState(null,'','#e'+digits)}catch(e){};return}
     const r=a.p.map(id=>D.p.find(x=>x.id===id)).filter(Boolean).sort((x,y)=>(D.s[x.s].d+x.tm).localeCompare(D.s[y.s].d+y.tm));
     const dayOrder=p=>['Monday','Tuesday','Wednesday','Thursday'].findIndex(d=>D.s[p.s].d.startsWith(d));
     r.sort((x,y)=>dayOrder(x)-dayOrder(y)||x.tm.localeCompare(y.tm));
     list(r,v,`${a.n?`<b>${esc(a.n)}</b> (EDAS ID ${esc(digits)})`:`EDAS ID <b>${esc(digits)}</b>`} has ${r.length} paper${r.length>1?'s':''} in the program. Choose one to see its session details:`);
+    if(html) out.innerHTML=html+out.innerHTML.replace(/^<p class="msg">[\s\S]*?<\/p>/,`<p class="msg">Your paper${r.length>1?'s':''} (${r.length}):</p>`);
     try{history.replaceState(null,'','#e'+digits)}catch(e){}
     return;
   }
@@ -151,10 +180,12 @@ function find(v){
   list(r,v);
 }
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();find(q.value)});
-out.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){card(D.p.find(x=>x.id===b.dataset.id));window.scrollTo({top:0})}});
+out.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){card(D.p.find(x=>x.id===b.dataset.id));window.scrollTo({top:0});return}
+  const s=e.target.closest('button[data-s]');if(s){scard(s.dataset.s,s.dataset.me);window.scrollTo({top:0})}});
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;
   document.getElementById('load').textContent=`${d.p.length} papers in ${Object.keys(d.s).length} sessions. Enter your paper ID or EDAS ID above.`;
   const h=location.hash.match(/^#[pe](\d{3,10})$/); if(h){q.value=h[1];find(h[1])}
+  const hs=location.hash.match(/^#s(\d{1,3})(?:-(\d+))?$/); if(hs){if(hs[2])q.value=hs[2];scard(hs[1],hs[2])}
 }).catch(()=>{out.innerHTML='<p class="msg">The programme could not be loaded. Please refresh the page.</p>'});
 }
 </script>
